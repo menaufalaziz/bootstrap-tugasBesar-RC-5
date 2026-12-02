@@ -210,6 +210,8 @@ df_model <- broom::tidy(model, conf.int = TRUE)
 #| tbl-cap: Nilai koefesien dari Model
 #| tbl-pos: "H"
 
+df_model
+
 table_coef <- df_model |>
   mutate(
     term = case_match(
@@ -218,14 +220,19 @@ table_coef <- df_model |>
       "rasio_jk" ~ "Rasio Jenis Kelamin",
       "ln_kep" ~ "ln(kepadatan)"
  
-    )
+    ),
+    sprintf("[%i, %i]", c("conf.low", "conf.high"))
 
-  )
+
+  )|> 
+  select(-c("conf.low", "conf.high"))
 
 knitr::kable(
   table_coef,
-  col.names = c("koefesien", "estimasi", "galat", "t", "p", "ci.low", "ci.top") 
-)
+  col.names = c(
+      "koefesien", "estimasi", "galat", "t", "p", "CI" 
+    ) 
+  )
 ```
 
 
@@ -265,10 +272,6 @@ ggplot(diagnostik, aes(sample = .std.resid)) +
   labs(x = "Theoritical Quantiles", y = "Sampel quantile") +
   theme_minimal(base_size = 9)
 
-
-
-
-
 ```
 
 @fig-QQ-plot menampilkan kuanti resiudal terstandarisasi dengan kuantil 
@@ -283,7 +286,6 @@ pengamatan sekecil ini, peyimpangan seperti ini sanget sulit dibedakan.
 
 shapiro.test(resid(model))
 
-
 ```
 
 ## Bootsrap {.unnumbered}
@@ -294,8 +296,6 @@ shapiro.test(resid(model))
 statistic <- function(data, indicies) {
   # Resampling observasi
   d <- vars[indicies, ]
-
-
 
   # Estimasi model OLS
   model_boot <- lm(formula(model), data = d)
